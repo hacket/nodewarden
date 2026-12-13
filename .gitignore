@@ -66,3 +66,18 @@ security-audits/
 .mcp.json
 opencode.jsonc
 .cursor/
+
+# Personal ops sensitive exports, filled emergency sheets & private keys
+emergency-sheet.md
+*emergency-sheet*.filled*
+*emergency*filled*
+*.zip
+*.kdbx
+*bitwarden*export*.json
+exports/
+backups/
+.env.*
+*.key
+*.pem
+*.age
+!ops/emergency-sheet-template.md
