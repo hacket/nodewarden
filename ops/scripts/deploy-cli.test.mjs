@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -71,6 +71,28 @@ describe('deploy-cli.mjs', () => {
     assert.doesNotMatch(res.stdout, /git clone/);
     assert.match(res.stdout, /npm install/);
     assert.match(res.stdout, /npm run build/);
+    assert.match(res.stdout, /(npm run deploy\b|wrangler deploy -c wrangler\.my\.toml)/);
+  });
+
+  it('--dry-run --mode r2 uses wrangler.my.toml when present in target dir', async () => {
+    const dirWithLocalConfig = join(workDir, 'with-my-toml');
+    mkdirSync(dirWithLocalConfig, { recursive: true });
+    writeFileSync(join(dirWithLocalConfig, 'wrangler.my.toml'), 'name = "nodewarden"\n');
+
+    const res = await runDeployCli(['--dry-run', '--mode', 'r2', '--dir', dirWithLocalConfig]);
+    assert.equal(res.code, 0, res.stdout + res.stderr);
+    assert.doesNotMatch(res.stdout, /git clone/);
+    assert.match(res.stdout, /npx --no-install wrangler deploy -c wrangler\.my\.toml/);
+    assert.doesNotMatch(res.stdout, /npm run deploy\b/);
+  });
+
+  it('--dry-run --mode r2 uses npm run deploy when wrangler.my.toml is absent', async () => {
+    const dirWithoutLocalConfig = join(workDir, 'without-my-toml');
+    mkdirSync(dirWithoutLocalConfig, { recursive: true });
+
+    const res = await runDeployCli(['--dry-run', '--mode', 'r2', '--dir', dirWithoutLocalConfig]);
+    assert.equal(res.code, 0, res.stdout + res.stderr);
+    assert.doesNotMatch(res.stdout, /git clone/);
     assert.match(res.stdout, /npm run deploy\b/);
   });
 });

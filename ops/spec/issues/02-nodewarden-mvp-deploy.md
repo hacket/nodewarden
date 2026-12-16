@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] 自定义域名（如 `https://vault.yourdomain.com`）HTTPS 访问正常，同时默认分配的 Workers 子域已停用且不可访问
+- [x] 自定义域名（如 `https://vault.yourdomain.com`）HTTPS 访问正常，同时默认分配的 Workers 子域已停用且不可访问
 - [x] 生产环境 `JWT_SECRET` 已配置在 Cloudflare Worker 的 Runtime variables and secrets（非 Build variables，类型为 Secret，不少于 32 位高熵随机字符），并确认后续保持固定不随意轮换
 - [ ] 个人管理员账号已完成首个注册并强制启用 Login 2FA（Passkey / YubiKey / TOTP），其主密码提示与一次性恢复码已抄录至离线根凭证应急包
 - [x] `/web-bootstrap` 返回 `jwtUnsafeReason` 为 `null` 且 `registrationInviteRequired` 为 `true`，且无有效邀请码向注册端点提交同源请求时被服务器拒绝

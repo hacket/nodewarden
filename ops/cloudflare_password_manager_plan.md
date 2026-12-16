@@ -59,20 +59,20 @@
 ## 4. NodeWarden 实施部署清单
 
 > [!NOTE]
-> **当前部署进展速览**：已完成 R2 模式基础部署（Worker + D1 + R2 + Durable Objects + `JWT_SECRET` Runtime Secret），并完成首管理员抢注与注册自动锁死，线上 `verify-nodewarden.mjs` 实测 `4/4` 项通过（`jwtUnsafeReason=null`、`registrationInviteRequired=true`、`HIDE_WEB_VAULT=0`、同源注册防线返回 400）。**待办收口项**：绑定自定义域名并停用 `*.workers.dev`、确认管理员 Login 2FA 与离线应急包填写、配置外部云备份、配置 WAF 限流以及全端接入迁移。
+> **当前部署进展速览**：已完成 R2 模式部署（Worker + D1 + R2 + Durable Objects + `JWT_SECRET` Runtime Secret）、首管理员抢注与注册自动锁死，且已完成**自定义域名绑定、停用默认 `*.workers.dev` 子域及 Cloudflare WAF 登录接口限流（实测触发 `HTTP 429`）**，线上 `verify-nodewarden.mjs` 基础 5/5 项通过（`jwtUnsafeReason=null`、`registrationInviteRequired=true`、`HIDE_WEB_VAULT=0`、`*.workers.dev` 已停用、同源注册防线返回 400）。**待办收口项**：确认管理员 Login 2FA 与离线应急包填写、首个客户端实测、配置外部云备份以及全端接入迁移。
 
 ### 4.1 前置准备
-- [ ] 准备一个 GitHub 账号与一个 Cloudflare 账号
-- [ ] 准备一个托管在 Cloudflare 上的自有域名（例如 `vault.yourdomain.com`）
-- [ ] 确定附件存储模式：
+- [x] 准备一个 GitHub 账号与一个 Cloudflare 账号
+- [x] 准备一个托管在 Cloudflare 上的自有域名（例如 `vault.yourdomain.com`）
+- [x] 确定附件存储模式：
   - **R2 模式（默认）**：10 GB 免费空间、单文件上限 100 MB（Cloudflare 需绑定支付卡）
   - **KV 模式（免绑卡）**：1 GB 免费空间、单文件上限 25 MiB
 
 ### 4.2 七步部署与初始化流程
-- [ ] **第 1 步：Fork 仓库（建议重命名）** — 访问 [shuaiplus/nodewarden](https://github.com/shuaiplus/nodewarden)，点击右上角 **Fork** 到个人 GitHub 账号下。**避坑提示**：Fork 时建议**修改仓库名与简介**（例如改为 `my-warden`），以免 Cloudflare 连接 GitHub 仓库时出现列表不可见或 404 异常。
-- [ ] **第 2 步：Cloudflare 可视化部署** — 进入 Cloudflare 控制台 **Workers & Pages → Create → Continue with GitHub**，选中 Fork 的仓库。构建命令填 `npm run build`；部署命令按存储模式二选一：R2 模式填 `npm run deploy`，免绑卡 KV 模式填 `npm run deploy:kv`。开始部署后，首次访问会自动初始化 D1 表结构，无需手动导入 SQL（若首次构建因未自动预创建 D1/R2/KV 绑定报错，可回退为在 Cloudflare 控制台或通过 `wrangler` CLI 先手动创建对应资源并绑定后再部署）。
-- [ ] **第 3 步：配置核心密钥 `JWT_SECRET`（Runtime Secret）** — 在本地终端运行 `node ops/scripts/verify-nodewarden.mjs --gen-secret`（或 `openssl rand -hex 32`）生成 ≥32 位高熵随机字符串。在 Worker 的 **Settings → Variables and Secrets** 中**必须添加到 Runtime variables and secrets（切勿填在 Build variables）**，类型选 **Secret**，名称为 `JWT_SECRET`，保存并重新部署。部署完成后请妥善固定该值，切勿随意轮换（修改会导致所有已登录客户端会话立即失效）。
-- [ ] **第 4 步：绑定自定义域名并停用默认子域** — 在 **Settings → Domains & Routes** 中绑定自有域名（如 `vault.yourdomain.com`）。验证可正常访问后，关闭默认的 `*.workers.dev` 入口以减少扫描暴露面。
+- [x] **第 1 步：Fork 仓库（建议重命名）** — 访问 [shuaiplus/nodewarden](https://github.com/shuaiplus/nodewarden)，点击右上角 **Fork** 到个人 GitHub 账号下。**避坑提示**：Fork 时建议**修改仓库名与简介**（例如改为 `my-warden`），以免 Cloudflare 连接 GitHub 仓库时出现列表不可见或 404 异常。
+- [x] **第 2 步：Cloudflare 可视化部署** — 进入 Cloudflare 控制台 **Workers & Pages → Create → Continue with GitHub**，选中 Fork 的仓库。构建命令填 `npm run build`；部署命令按存储模式二选一：R2 模式填 `npm run deploy`，免绑卡 KV 模式填 `npm run deploy:kv`。开始部署后，首次访问会自动初始化 D1 表结构，无需手动导入 SQL（若首次构建因未自动预创建 D1/R2/KV 绑定报错，可回退为在 Cloudflare 控制台或通过 `wrangler` CLI 先手动创建对应资源并绑定后再部署）。
+- [x] **第 3 步：配置核心密钥 `JWT_SECRET`（Runtime Secret）** — 在本地终端运行 `node ops/scripts/verify-nodewarden.mjs --gen-secret`（或 `openssl rand -hex 32`）生成 ≥32 位高熵随机字符串。在 Worker 的 **Settings → Variables and Secrets** 中**必须添加到 Runtime variables and secrets（切勿填在 Build variables）**，类型选 **Secret**，名称为 `JWT_SECRET`，保存并重新部署。部署完成后请妥善固定该值，切勿随意轮换（修改会导致所有已登录客户端会话立即失效）。
+- [x] **第 4 步：绑定自定义域名并停用默认子域** — 在 **Settings → Domains & Routes** 中绑定自有域名（如 `vault.yourdomain.com`）。验证可正常访问后，关闭默认的 `*.workers.dev` 入口以减少扫描暴露面。
 - [ ] **第 5 步：抢占首个管理员账号、开启 2FA 并核验注册自动锁死** — 访问自定义域名立即注册**第一个账号**（NodeWarden v1.8.2 内置“首用户自动成为管理员，后续注册强制要求管理员邀请码”机制，**不存在 `SIGNUPS_ALLOWED` 环境变量**）并设置高强度主密码；立刻开启 **Login 2FA**（Passkey / YubiKey / TOTP）并离线抄存一次性恢复码。随后通过 `GET /web-bootstrap`（或运行验收脚本）核验返回 `registrationInviteRequired: true` 且 `jwtUnsafeReason: null`（注：若需彻底重装重置，仅删除 Worker 不会清理已落盘的 D1/KV 数据，必须连同对应 D1 数据库与 KV 命名空间一并删除）。
 - [ ] **第 6 步：配置异地自动备份（若计划隐藏网页端则此步必做）** — 在网页端打开 **云备份中心（Backup Center）**，按第 5.2 节对比表接入非 Cloudflare 的 **S3 兼容存储**（首选免绑卡 10 GB 的 **Backblaze B2**）或 **WebDAV**（如 **坚果云**、NAS、**Koofr 自带空间**；注意 Koofr 挂载 Google Drive 与 pCloud WebDAV 现均需付费）。填写凭据时务必使用**最小权限凭据**（如 B2 单桶受限 Application Key、坚果云专用应用密码，严禁使用主账号密钥）。开启定时增量备份并手动触发一次，核实目标存储已写入加密备份（注：此功能生成的 `.zip` / `db.json` 为 NodeWarden 自有快照格式，不可直接导入官方 Bitwarden，还原需依赖 NodeWarden 实例）。
 - [ ] **第 7 步：按需决定是否隐藏 Web Vault 并接入客户端** — 根据使用习惯二选一配置后，在各设备安装官方 Bitwarden 客户端，将服务器切换为 **Self-hosted**，填写 `https://vault.yourdomain.com` 登录使用：
@@ -142,6 +142,6 @@ NodeWarden 构建产物已内置 `manifest.webmanifest` 与 `sw.js`，**未设�
 | **推荐定位** | **iOS / Android + 电脑浏览器扩展** 负责日常全部自动填充 | 作为 **独立后台管理窗口** 及 macOS 上替代桌面端查看全库的工具 |
 
 ### 5.4 日常升级、批量导入与排障注意事项
-- **审慎升级**：切勿无脑点击 GitHub 的 **Sync fork → Update branch** 自动上线；同步上游前应先查看 Release Notes 与近期 Commits 确认无破坏性变更或异常修改，且升级前核实云备份已成功执行。
+- **审慎升级与安全重部署**：切勿无脑点击 GitHub 的 **Sync fork → Update branch** 自动上线；同步上游前应先查看 Release Notes 与近期 Commits 确认无破坏性变更或异常修改，且升级前核实云备份已成功执行。本地通过 CLI 重新部署时，请使用已加入 `.gitignore` 的 `wrangler.my.toml`（运行 `npx --no-install wrangler deploy -c wrangler.my.toml` 或 `node ops/scripts/deploy-cli.mjs --mode r2`），避免直接运行默认 `wrangler.toml` 重新打开 `*.workers.dev`。
 - **批量导入与网络韧性**：初次从旧密码库迁移大量条目时建议**分批导入**，避免单次请求触碰 Workers Free 10ms CPU 限制（`Error 1102`）；国内部分网络环境下 CF 免费线路偶发波动时，Bitwarden 客户端已缓存的数据可离线正常解密查看，写入同步或新设备登录时配合代理即可。
 - **客户端兼容性**：Windows 桌面端、Linux 桌面端、iOS/Android App 及主流浏览器插件均已验证可用；macOS 桌面端官方标注尚未完全验证，Mac 环境下优先使用**浏览器扩展**，若未设置 `HIDE_WEB_VAULT=1` 亦可使用网页端 PWA。

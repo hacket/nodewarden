@@ -6,6 +6,8 @@
 
 | 文档 | 用途 |
 | :--- | :--- |
+| [TODO.md](./TODO.md) | 后续待办清单（按优先级跟踪未完成的控制台加固、灾备与迁移收口项） |
+| [USER_GUIDE.md](./USER_GUIDE.md) | 日常使用与运维操作手册（各端扩展/App 接入、分批导入、WAF 限流、B2 云备份与 `wrangler.my.toml` 安全重部署） |
 | [cloudflare_password_manager_plan.md](./cloudflare_password_manager_plan.md) | 架构选型、部署进展、2FA 验证器对比、Backblaze B2/Koofr/Google Drive 备份指南与 iOS/Android/PWA 接入 |
 | [spec.md](./spec/spec.md) | 工程规格说明书（含用户故事、架构契约与两条外部验收接缝） |
 | [emergency-sheet-template.md](./emergency-sheet-template.md) | 离线根凭证应急包空白填写模板（打印手写或离线加密保存） |
@@ -49,6 +51,8 @@ node ops/scripts/check-backup.mjs --nodewarden-backup-dir .\backups\nodewarden
 ```
 
 ### 4. 可选：CLI 方式辅助部署（方案 B）
+
+> 若仓库根目录存在本地私有配置 `wrangler.my.toml`（已加入 `.gitignore`），`--mode r2` 会自动改用 `npx --no-install wrangler deploy -c wrangler.my.toml` 部署，避免误用默认 `wrangler.toml` 重新开启 `*.workers.dev`。
 
 ```powershell
 # 预检本机工具并打印将执行的命令（不改动任何文件）

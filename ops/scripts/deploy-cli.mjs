@@ -6,7 +6,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const UPSTREAM_REPO_URL = 'https://github.com/shuaiplus/nodewarden.git';
@@ -85,15 +85,23 @@ function buildDeployPlan(mode, targetDir) {
       cwd: process.cwd(),
     });
   }
+  const hasLocalConfig = mode === 'r2' && existsSync(join(targetDir, 'wrangler.my.toml'));
   steps.push(
     { label: '安装项目依赖', cmd: 'npm', args: ['install'], cwd: targetDir },
     { label: '构建 Web Vault 前端资源', cmd: 'npm', args: ['run', 'build'], cwd: targetDir },
-    {
-      label: `部署至 Cloudflare Workers (${mode.toUpperCase()} 模式)`,
-      cmd: 'npm',
-      args: ['run', mode === 'kv' ? 'deploy:kv' : 'deploy'],
-      cwd: targetDir,
-    },
+    hasLocalConfig
+      ? {
+          label: '部署至 Cloudflare Workers (R2 模式，使用本地 wrangler.my.toml)',
+          cmd: 'npx',
+          args: ['--no-install', 'wrangler', 'deploy', '-c', 'wrangler.my.toml'],
+          cwd: targetDir,
+        }
+      : {
+          label: `部署至 Cloudflare Workers (${mode.toUpperCase()} 模式)`,
+          cmd: 'npm',
+          args: ['run', mode === 'kv' ? 'deploy:kv' : 'deploy'],
+          cwd: targetDir,
+        },
   );
   return steps;
 }
